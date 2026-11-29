@@ -211,7 +211,7 @@ Notes:
   - Otherwise: the ASCII letters and digits of the file name, lower-cased, joined by `-`, at most 40 chars. Use it only if it has at least 4 letters and isn't a generic name (`download`, `file`, `document`, `book`, `scan`). Else use `book-` + the first 8 hex chars of the PDF's sha1.
   - If `library/<slug>/` already exists **and** has the same sha1 recorded in its `meta.json` (`source.sha1`, which you also store), skip the source as a duplicate and log it. If it exists with a different sha1, add `-2`, `-3`, ….
 
-**`plan --work work/ --max-shards 4 --pages-per-shard 20`**
+**`plan --work work/ --max-shards 20 --pages-per-shard 8`**
 
 - Reads every `work/*/meta.partial.json`.
 - Prints a JSON array for the Actions matrix: `[{"slug":…, "first":1, "last":20}, …]`.
@@ -674,7 +674,7 @@ If you are unsure whether something matches, measure the reference: open `design
 4. `finalize` + plates (§6.5).
 5. `build`, with CSS and JS. First open `design/png/05-cultural-index.jpg` and read §6.0. Build the site from the 6-page partial book, then run the visual QA loop (§6.8) and the checks in §9.3. Iterate until every checklist item passes, and commit the QA screenshots and checklist. Only then go further.
 6. Both workflows.
-7. Push to GitHub. In repo Settings → Pages → Source, select **GitHub Actions**. Actions → "Convert book" → Run workflow with the sample URL. Expect ~15–20 minutes: 4 shards × 20 pages × ~30 s, plus ~4 min of setup.
+7. Push to GitHub. In repo Settings → Pages → Source, select **GitHub Actions**. Actions → "Convert book" → Run workflow with the sample URL. Expect roughly 10–25 minutes: 10 shards of 8 pages, plus ~3 min of setup (runner speed varies).
 8. Confirm the live site (§9.4). Write the README (§8).
 
 Do not run the full 80-page OCR locally; let Actions do it.
@@ -708,7 +708,7 @@ Cover:
 ### 9.1 Pipeline
 
 - `python scripts/maktaba.py fetch --source "<sample url>" --work work` prints slug `aaskzad-0196844` and `pages: 80`.
-- `plan` with defaults prints 4 shards of 20 pages each.
+- `plan` with defaults prints 10 shards of 8 pages each for the 80-page sample.
 - After the Actions run: `library/aaskzad-0196844/pages/` has exactly 80 files, and `meta.json` is valid JSON with title and author set.
 - The `inbox/` flow works: upload any small Arabic PDF that is **not** from archive.org to `inbox/`, under an unhelpful name like `scan_001.pdf`. It is converted, removed from `inbox/`, present in the `sources` release, and gets a sensible title from the PDF metadata or OCR, with `needs_review: true`.
 - The `.txt` flow works with a non-archive.org direct PDF link written as `URL | title | author`. The given title and author are used.
@@ -793,6 +793,8 @@ Everything above was implemented. These are the deliberate differences, each fou
 
 - `qa.mjs` writes JPEG (quality 80) instead of PNG, so committing each run stays small (3.4 MB per run instead of 9.6 MB). Build the site with `--base-url /` for QA.
 - The Playwright browser must bypass the sandbox HTTPS proxy for `127.0.0.1` but keep it for Google Fonts; `qa.mjs` does this.
+
+**Shard size (changed after the first real run):** the plan step now defaults to 8 pages per shard and at most 20 shards (GitHub's free plan runs 20 jobs at once), so a slow runner delays 8 pages, not 20. The sample splits into 10 shards. A 300-page book gets 20 shards of 15.
 
 **Design decision left open:** a book with no curated `"plate"` shows its own page 1 in green duotone (§6.5). It's faithful to the brief but plainer than the photographic plates (see `design/qa/` and `home-1440-four-books.jpg`). If every book should look like the reference, choose a curated plate automatically (for example by hashing the slug) in `finalize`.
 

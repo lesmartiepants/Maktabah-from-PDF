@@ -100,9 +100,9 @@
   "sizeBudget": {
     "html": 101680,
     "text": 90054,
-    "css": 13072,
+    "css": 13071,
     "js": 2790,
-    "overhead": 27488
+    "overhead": 27487
   },
   "failures": []
 }

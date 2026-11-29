@@ -102,7 +102,7 @@ bdi{ unicode-bidi:isolate; }
 .etitle{ font:700 19px/1.4 var(--naskh); }
 .emeta{ font:400 13px/1.5 var(--grotesk); color:var(--muted); }
 .eplate{ width:100%; height:130px; object-fit:cover; background:var(--sage); }
-.eplate.page{ object-position:center 18%; }
+.eplate.page{ object-position:center 3%; }
 
 /* ---------- footer ---------- */
 .foot{ width:min(1488px, calc(100% - 2 * var(--side))); margin:48px auto 0; padding:16px 0 48px; border-top:1px solid var(--text);

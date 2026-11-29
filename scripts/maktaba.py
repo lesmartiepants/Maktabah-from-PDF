@@ -981,7 +981,12 @@ def quote_html(q: str) -> str:
 
 
 def plate_cls(meta) -> str:
-    return "" if meta.get("plate") else " page"
+    """Page-1 scans are portrait pages: anchor them near the top and move their callouts clear of the text."""
+    return "" if meta.get("_big_photo") else " page"
+
+
+def thumb_cls(meta) -> str:
+    return "" if meta.get("_thumb_photo") else " page"
 
 
 def host_label(meta) -> str:
@@ -989,15 +994,30 @@ def host_label(meta) -> str:
     return "رفع مباشر" if src.get("type") == "upload" or not src.get("host") else src["host"]
 
 
-def plate_info(meta, library: Path, site: Path):
-    """-> (path to the plate image, caption)."""
+AUTO_PHOTOS = ["hall.jpg", "colonnade.jpg", "fountain.jpg"]
+
+
+def plate_info(meta, library: Path, site: Path, covers: str = "page"):
+    """-> (big image, caption, thumbnail image, big_is_photo, thumb_is_photo).
+
+    covers = "page"  : a book's own page 1 everywhere, unless meta["plate"] names a curated photo (default)
+             "photo" : a curated Damascus photo everywhere (chosen from the book's id, so it never changes)
+             "mixed" : the photo on the home spread and the book page, the page-1 scan as the catalogue thumbnail
+    meta["plate"] always wins and is always used everywhere.
+    """
+    page1 = library / meta["slug"] / "plate.jpg"
     name = meta.get("plate")
+    explicit = bool(name)
+    if not name and covers in ("photo", "mixed"):
+        key = (meta.get("source", {}).get("sha1") or meta["slug"])
+        name = AUTO_PHOTOS[int(hashlib.sha1(key.encode()).hexdigest()[:4], 16) % len(AUTO_PHOTOS)]
     if name:
         cand = site / "plates" / name
         if cand.exists():
-            return cand, PLATE_CAPTIONS.get(name, "")
+            thumb_photo = explicit or covers == "photo"
+            return cand, PLATE_CAPTIONS.get(name, ""), (cand if thumb_photo else page1), True, thumb_photo
         log(f"  warning: plate '{name}' not found in {site / 'plates'}; using the page-1 plate")
-    return library / meta["slug"] / "plate.jpg", PAGE1_CAPTION
+    return page1, PAGE1_CAPTION, page1, False, False
 
 
 def head(title, desc, base, v_css, v_js, og=None):
@@ -1091,7 +1111,7 @@ def home_page(books, base, v_css, v_js, quote_info, plate_caps):
 <span class="num">{ar(i)}</span><span class="hr"></span>
 <span class="etitle">{esc(b['title'])}</span>
 <span class="emeta">{esc(b['author'] + ' · ' if b['author'] else '')}{ar(b['pages'])} ص</span>
-<img class="eplate{plate_cls(b)}" src="{book_url(base, b['slug'])}thumb.jpg" alt="" loading="lazy">
+<img class="eplate{thumb_cls(b)}" src="{book_url(base, b['slug'])}thumb.jpg" alt="" loading="lazy">
 </a>""")
     return h + f"""
 <body class="home">
@@ -1247,22 +1267,22 @@ def cmd_build(a):
         b["pages"] = len(pages_text)
         bo = out / "books" / slug
         bo.mkdir(parents=True)
-        plate_src, caption = plate_info(b, library, site)
+        plate_src, caption, thumb_src, b["_big_photo"], b["_thumb_photo"] = plate_info(b, library, site, a.covers)
         plate_caps[slug] = caption
         if Image:
-            im = Image.open(plate_src).convert("RGB")
-            full = im.copy()
+            full = Image.open(plate_src).convert("RGB")
             full.thumbnail((900, 1400))
             full.save(bo / "plate.jpg", "JPEG", quality=80, optimize=True, progressive=True)
-            im.thumbnail((480, 480))
-            im.save(bo / "thumb.jpg", "JPEG", quality=78, optimize=True, progressive=True)
+            th = Image.open(thumb_src).convert("RGB")
+            th.thumbnail((480, 480))
+            th.save(bo / "thumb.jpg", "JPEG", quality=78, optimize=True, progressive=True)
         else:
             shutil.copyfile(plate_src, bo / "plate.jpg")
-            shutil.copyfile(plate_src, bo / "thumb.jpg")
+            shutil.copyfile(thumb_src, bo / "thumb.jpg")
         (bo / "book.md").write_text(
             "".join(f"<!-- page {n} -->\n\n{t.rstrip()}\n\n" for n, t in enumerate(pages_text, 1)), encoding="utf-8")
         (bo / "index.html").write_text(book_page(b, pages_text, base, v_css, v_js, i, caption), encoding="utf-8")
-        pub = {k: v for k, v in b.items() if k != "_dir"}
+        pub = {k: v for k, v in b.items() if not k.startswith("_")}
         pub["url"] = book_url(base, slug)
         catalog.append(pub)
         if i == len(books):  # the featured (latest) book supplies the pull-quote
@@ -1294,8 +1314,8 @@ def main(argv=None):
 
     p = sub.add_parser("plan", help="print the OCR matrix as JSON")
     p.add_argument("--work", default="work")
-    p.add_argument("--max-shards", type=int, default=4)
-    p.add_argument("--pages-per-shard", type=int, default=20)
+    p.add_argument("--max-shards", type=int, default=20)
+    p.add_argument("--pages-per-shard", type=int, default=8)
     p.set_defaults(fn=cmd_plan)
 
     p = sub.add_parser("ocr", help="OCR a page range")
@@ -1322,6 +1342,8 @@ def main(argv=None):
     p.add_argument("--site", default="site")
     p.add_argument("--out", default="_site")
     p.add_argument("--base-url", default="/")
+    p.add_argument("--covers", choices=["page", "photo", "mixed"], default="page",
+                   help="book images: own page 1 (default), curated photos, or photos on the spread + page-1 thumbnails")
     p.set_defaults(fn=cmd_build)
 
     a = ap.parse_args(argv)

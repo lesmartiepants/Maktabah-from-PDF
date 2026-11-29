@@ -28,7 +28,7 @@ Pick whichever is easiest. All three do the same thing.
 | **Several links** | Create `inbox/books.txt` with one link per line. You may add a title and author: `https://example.com/book.pdf \| الأيام \| طه حسين`. |
 
 - **Links can come from any website.** Google Drive, Dropbox and OneDrive "share" links are converted to direct downloads automatically. If a link opens a web page instead of a PDF, the run says so in its summary and leaves the line in `inbox/books.txt` so you can fix it. Other links in the same batch still convert.
-- **Time:** about 15 minutes for an 80-page book, because the pages are read in 4 parallel jobs. Longer books use the same 4 jobs, so they take proportionally longer.
+- **Time:** roughly 10–25 minutes for an 80-page book. The pages are read in parallel jobs of about 8 pages each (up to 20 at once), so a long book finishes in about the time of a short one; GitHub's machines vary in speed, which is the main source of variation.
 - When it finishes, the commit «Add book: …» appears in the repository and the site redeploys by itself. The run's **Summary** tab lists what was added.
 - Uploaded PDFs are removed from `inbox/` and kept in the repository's **Releases → sources**, so the repository stays small. The same PDF is never converted twice.
 
