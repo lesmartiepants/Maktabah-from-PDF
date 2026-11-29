@@ -785,7 +785,7 @@ Everything above was implemented. These are the deliberate differences, each fou
 
 **Workflows**
 
-- `pages.yml` uses `cancel-in-progress: false` (GitHub's recommendation: cancelling a running Pages deploy can leave it half-done; a newer request queues instead) and skips building under a different base URL: `*.github.io` repositories use `/`, and a repository variable `PAGES_BASE_URL` overrides it.
+- `pages.yml` uses `cancel-in-progress: false` (GitHub's recommendation: cancelling a running Pages deploy can leave it half-done; a newer request queues instead) and picks the base URL itself: `*.github.io` repositories use `/`, otherwise `/<repo>/`, and a repository variable `PAGES_BASE_URL` overrides both.
 - The OCR job installs torch/torchvision from the CPU index first. In a clean environment `pip install -r requirements-ocr.txt` already resolves to `+cpu` wheels, but this guards against that changing.
 - Validated with `actionlint` + `shellcheck` (clean), and the whole job sequence was dry-run locally: inbox → fetch → plan → real OCR per shard → merge → finalize → inbox-cleanup → commit message → summary.
 
