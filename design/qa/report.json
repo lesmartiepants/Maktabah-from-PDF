@@ -1,0 +1,108 @@
+{
+  "runs": [
+    {
+      "run": "home-390-chalk",
+      "fonts": [
+        "Inter Tight",
+        "Noto Naskh Arabic"
+      ],
+      "scrollW": 390
+    },
+    {
+      "run": "about-390-chalk",
+      "fonts": [
+        "Inter Tight",
+        "Noto Naskh Arabic"
+      ],
+      "scrollW": 390
+    },
+    {
+      "run": "book-390-chalk",
+      "fonts": [
+        "Inter Tight",
+        "Noto Naskh Arabic"
+      ],
+      "scrollW": 390
+    },
+    {
+      "run": "home-390-night",
+      "fonts": [
+        "Inter Tight",
+        "Noto Naskh Arabic"
+      ],
+      "scrollW": 390
+    },
+    {
+      "run": "about-390-night",
+      "fonts": [
+        "Inter Tight",
+        "Noto Naskh Arabic"
+      ],
+      "scrollW": 390
+    },
+    {
+      "run": "book-390-night",
+      "fonts": [
+        "Inter Tight",
+        "Noto Naskh Arabic"
+      ],
+      "scrollW": 390
+    },
+    {
+      "run": "home-1440-chalk",
+      "fonts": [
+        "Inter Tight",
+        "Noto Naskh Arabic"
+      ],
+      "scrollW": 1440
+    },
+    {
+      "run": "about-1440-chalk",
+      "fonts": [
+        "Inter Tight",
+        "Noto Naskh Arabic"
+      ],
+      "scrollW": 1440
+    },
+    {
+      "run": "book-1440-chalk",
+      "fonts": [
+        "Inter Tight",
+        "Noto Naskh Arabic"
+      ],
+      "scrollW": 1440
+    },
+    {
+      "run": "home-1440-night",
+      "fonts": [
+        "Inter Tight",
+        "Noto Naskh Arabic"
+      ],
+      "scrollW": 1440
+    },
+    {
+      "run": "about-1440-night",
+      "fonts": [
+        "Inter Tight",
+        "Noto Naskh Arabic"
+      ],
+      "scrollW": 1440
+    },
+    {
+      "run": "book-1440-night",
+      "fonts": [
+        "Inter Tight",
+        "Noto Naskh Arabic"
+      ],
+      "scrollW": 1440
+    }
+  ],
+  "sizeBudget": {
+    "html": 10693,
+    "text": 4093,
+    "css": 12938,
+    "js": 2790,
+    "overhead": 22328
+  },
+  "failures": []
+}
