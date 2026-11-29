@@ -1,6 +1,6 @@
 # مكتبة · Maktabah
 
-### 🔗 Live site: **https://lesmartiepants.github.io/maktabah-from-pdf/**
+### 🔗 Live site: **https://lesmartiepants.github.io/Maktabah-from-PDF/**
 
 **A library of Arabic books, rebuilt from scanned PDFs as real text.**
 Give it a PDF of a scanned Arabic book. A few minutes later the book is on the site as selectable, searchable, resizable text in a proper Arabic typeface, with a catalogue page, a contents list, and page numbers in the margin. There is no server and no database: GitHub does the work and hosts the result, for free on a public repository.
