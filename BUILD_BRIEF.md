@@ -409,7 +409,7 @@ The board is a composition sheet, not a page: it shows the home spread, the numb
 3. **Hairlines over boxes.** Structure comes from 1px rules, thin vertical rules and white space, never from cards with borders, rounded corners or shadows. `border-radius: 0` everywhere. The only shadow is the featured spread's. The only gradient is the spread's gutter.
 4. **Annotation lines** (1px line + 7px dot + label chip) are the signature element. They appear on the featured plate (2 callouts) and on the book page's plate (1 callout). Never remove them, including on mobile.
 5. **Numbered entries.** Every book in the index has its big Arabic-Indic numeral above a hairline. The featured book shows "المدخل ٠٠N".
-6. **Imagery.** Use only toned plates (green duotone; cyanotype allowed for `manuscript.jpg`). Never show a raw colour photo, a raw page scan, a stock image, an icon set or an emoji. A book with no plate uses its green-toned page-1 plate (§6.5); a lilac tile with the title in Naskh 700 is allowed only as the fallback when even that fails.
+6. **Imagery.** Use only toned plates (green duotone; cyanotype allowed for `manuscript.jpg`). Never show a raw colour photo, a raw page scan, a stock image, an icon set or an emoji. Every book's image is a curated toned photo (§6.5, "Covers" in §11); with `--covers page` it is the green-toned page-1 plate instead. A lilac tile with the title in Naskh 700 is allowed only as the fallback when no image can be made.
 7. **White space is part of the design.** Keep the large empty area under the pull-quote on the spread's right page. Never fill it with extra content.
 8. **Arabic is never letter-spaced, transformed or set vertically.** Letter-spacing is allowed only on Latin text.
 9. **No frameworks or UI kits**: no Tailwind, Bootstrap, icon fonts or component libraries. Hand-written CSS, one file.
@@ -501,9 +501,8 @@ Top to bottom:
    - Then a 4-column grid (2 on tablet, 1 on phone) of entries. Each entry is an `<a>` containing:
      - a big numeral (Arabic-Indic, 76px, weight 600);
      - a 1px rule;
-     - the title (Naskh 700, 19px);
-     - "<author> · <N> ص" (13px);
-     - the plate thumbnail (130px tall, `object-fit:cover`).
+     - the plate thumbnail (240px tall, `object-fit:cover`) **with the title and author printed on it**, on a solid band across its bottom (below).
+   - **The label band** (decided by the product owner, replaces the earlier separate title/author lines): a SOLID `--forest` band with `--chalk` title (Naskh 700, 19px, at most 3 lines, then «…») and `--sage` "<author> · <N> ص" (13px). It never sits directly on the photo, so the text stays legible whatever the image looks like, and its colours do not change with the theme. Contrast is ≥ 7:1 (title) and ≥ 4.5:1 (meta), checked by `qa.mjs`. The band must not cover more than 60% of the thumbnail. With no author, the line shows only the page count.
    - The search filters entries by title and author, client-side.
 4. **Footer**
    - A 1px rule.
@@ -796,7 +795,7 @@ Everything above was implemented. These are the deliberate differences, each fou
 
 **Shard size (changed after the first real run):** the plan step now defaults to 8 pages per shard and at most 20 shards (GitHub's free plan runs 20 jobs at once), so a slow runner delays 8 pages, not 20. The sample splits into 10 shards. A 300-page book gets 20 shards of 15.
 
-**Design decision left open:** a book with no curated `"plate"` shows its own page 1 in green duotone (§6.5). It's faithful to the brief but plainer than the photographic plates (see `design/qa/` and `home-1440-four-books.jpg`). If every book should look like the reference, choose a curated plate automatically (for example by hashing the slug) in `finalize`.
+**Covers (decided by the product owner):** every book gets a curated Damascus photo as its image, chosen from the book's id (`build --covers photo`, now the default), on the home spread, the book page and the catalogue thumbnail, which carries the title and author on a solid band (§6.2). The page-1 scan stays in `library/<book>/plate.jpg` and can be used with `--covers page`. `"plate": "<file>"` in a book's `meta.json` overrides the automatic choice. With only three auto photos (`hall`, `colonnade`, `fountain`) photos repeat once a library has more than three books; add more plates to `site/plates/` and to `AUTO_PHOTOS` in `maktaba.py` to widen the pool.
 
 **Found by the first real GitHub run** (the local dry-run could not have found these):
 

@@ -90,8 +90,23 @@ function audit({ allowed, phone }) {
       if (r.height < 43.5 || r.width < 43.5) taps.push(`${sel(el)} ${Math.round(r.width)}x${Math.round(r.height)}`);
     }
   }
+  // thumbnail labels: text on its solid band must keep a high contrast ratio, whatever image is behind
+  const lum = c => { const m = c.match(/[\d.]+/g).map(Number); const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; };
+    return .2126 * f(m[0]) + .7152 * f(m[1]) + .0722 * f(m[2]); };
+  const ratio = (x, y) => { const [h, l] = [lum(x), lum(y)].sort((u, v) => v - u); return (h + .05) / (l + .05); };
+  const labels = [];
+  for (const el of document.querySelectorAll('.tlabel')) {
+    const bg = getComputedStyle(el).backgroundColor;
+    for (const [q, min] of [['.etitle', 7], ['.emeta', 4.5]]) {
+      const t = el.querySelector(q); if (!t) continue;
+      const r = ratio(getComputedStyle(t).color, bg);
+      if (r < min) labels.push(`${q} contrast ${r.toFixed(1)} < ${min}`);
+    }
+    const th = el.parentElement.getBoundingClientRect(), lb = el.getBoundingClientRect();
+    if (lb.height > th.height * 0.6) labels.push(`label covers ${(100 * lb.height / th.height).toFixed(0)}% of its thumbnail`);
+  }
   const fonts = [...new Set([...document.fonts].filter(f => f.status === 'loaded').map(f => f.family.replace(/"/g, '')))];
-  return { bad: [...bad.entries()], radii: [...radii], taps, fonts, scrollW: document.documentElement.scrollWidth };
+  return { bad: [...bad.entries()], radii: [...radii], taps, labels, fonts, scrollW: document.documentElement.scrollWidth };
 }
 
 for (const [vpName, vp] of Object.entries(VIEWPORTS)) {
@@ -116,6 +131,7 @@ for (const [vpName, vp] of Object.entries(VIEWPORTS)) {
       for (const [k, n] of a.bad) fail(run, `colour outside the palette: ${k} (x${n})`);
       for (const r of a.radii) fail(run, `rounded corners: ${r}`);
       for (const t of a.taps) fail(run, `tap target under 44px: ${t}`);
+      for (const l of a.labels) fail(run, `thumbnail label: ${l}`);
       const file = path.join(OUT, `${run}.jpg`);
       if (pg.name === 'book') {
         const h = await page.evaluate(() => document.documentElement.scrollHeight);

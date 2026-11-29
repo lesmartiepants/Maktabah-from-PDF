@@ -21,7 +21,7 @@ Images were looked at one by one: `compare-home.jpg`, `home-*`, `book-*`, `book-
 | 3 | Generous empty space under the quote | PASS | Same empty block between the attribution and the button as in the reference. |
 | 4 | Thin "001–NNN" numerals with a vertical rule, top-left of the plate page | PASS | 72 px / weight 300, with the 1.5 px rule. |
 | 5 | Green duotone plate with 2 annotation callouts and a caption | PASS | Chip + 1 px line + 7 px dot (callout 1), dot + vertical line + chip on the bottom edge (callout 2). On page-1 plates both callouts are repositioned so they no longer cut through the printed title or the publisher mark (looked at on desktop and phone). |
-| 6 | Index band: sage, big numerals over hairlines, Naskh 700 titles, toned thumbnails | PASS | Verified earlier with 4 test books: numbering ١–٤ is stable by date and the cyanotype plate works. With the real book the entry uses its own page-1 plate, anchored at the top. |
+| 6 | Index band: sage, big numerals over hairlines, toned thumbnails with the title and author on a solid label band | PASS | Title and author are printed on a solid forest band over the bottom of the thumbnail (contrast ≥ 7:1, checked by `qa.mjs`). Stress-tested over pure white, pure black, noise and a band-coloured image, with a very long title (clamps at 3 lines), and with no author: `thumbnail-labels-worst-cases-*.jpg`. Also verified on phone and in the night theme. |
 | 7 | Masthead small and quiet | PASS | 22 px name, 13 px subtitle and nav, one forest hairline. |
 | 8 | Only token colours; no stray blue links, grey boxes or unstyled focus rings | PASS | Palette audit is automated. Focus ring was looked at: 2 px `--ink`, 2 px offset. |
 | 9 | No rounded corners or card shadows except the spread | PASS | Automated radius audit. The annotation dots are SVG circles, not CSS radius. |
@@ -30,7 +30,7 @@ Images were looked at one by one: `compare-home.jpg`, `home-*`, `book-*`, `book-
 | 12 | Contents list: numbers, dotted leaders, page numbers | PASS | 19 entries from the real book, two columns on desktop, one on phone. |
 | 13 | Night theme: same layout, token night colours, plates visible, contrast OK | PASS | Home and book pages. |
 | 14 | Phone: spread stacks quote-first, callouts survive, nothing cut off, no h-scroll, taps ≥ 44 px | PASS | Callouts shrink but stay. Automated tap-target and overflow checks pass. |
-| 15 | Side by side with the reference, a stranger would say it is the same design | PASS, with one caveat | Layout, type, rules, numerals and plate treatment match. With the real book the plate is the book's own page 1 (green duotone), not an architectural photograph, so the home spread is plainer than the reference. This is the brief's default; see BUILD_BRIEF.md §11 "Design decision left open". |
+| 15 | Side by side with the reference, a stranger would say it is the same design | PASS | Layout, type, rules, numerals and plate treatment match. Every book now gets a curated Damascus photo (chosen from its id), so the home spread matches the reference's treatment. |
 
 ## Deviations from the reference or brief, found by looking
 

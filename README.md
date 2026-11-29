@@ -49,7 +49,7 @@ To change a book's details, edit `library/<book>/meta.json`:
 | Field | What it does |
 |---|---|
 | `"title"`, `"author"` | What the site shows. |
-| `"plate": "colonnade.jpg"` | Use one of the archive photographs in `site/plates/` (`hall`, `colonnade`, `fountain`, `manuscript`) as the book's image, instead of its first page. |
+| `"plate": "colonnade.jpg"` | Choose the archive photograph used as the book's image (`hall`, `colonnade`, `fountain` or `manuscript`). Without it, a photo is picked automatically and never changes. |
 | `"tags": ["فكاهة"]` | Optional small labels shown on the featured book. |
 
 ## What's inside

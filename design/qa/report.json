@@ -98,11 +98,11 @@
     }
   ],
   "sizeBudget": {
-    "html": 101680,
+    "html": 101733,
     "text": 90054,
-    "css": 13071,
+    "css": 13724,
     "js": 2790,
-    "overhead": 27487
+    "overhead": 28193
   },
   "failures": []
 }

@@ -1000,8 +1000,8 @@ AUTO_PHOTOS = ["hall.jpg", "colonnade.jpg", "fountain.jpg"]
 def plate_info(meta, library: Path, site: Path, covers: str = "page"):
     """-> (big image, caption, thumbnail image, big_is_photo, thumb_is_photo).
 
-    covers = "page"  : a book's own page 1 everywhere, unless meta["plate"] names a curated photo (default)
-             "photo" : a curated Damascus photo everywhere (chosen from the book's id, so it never changes)
+    covers = "photo" : a curated Damascus photo everywhere, chosen from the book's id so it never changes (default)
+             "page"  : a book's own page 1 everywhere, unless meta["plate"] names a curated photo
              "mixed" : the photo on the home spread and the book page, the page-1 scan as the catalogue thumbnail
     meta["plate"] always wins and is always used everywhere.
     """
@@ -1109,9 +1109,9 @@ def home_page(books, base, v_css, v_js, quote_info, plate_caps):
         q = f'{b["title"]} {b["author"]}'.lower()
         entries.append(f"""<a class="entry" href="{book_url(base, b['slug'])}" data-q="{esc(q)}">
 <span class="num">{ar(i)}</span><span class="hr"></span>
-<span class="etitle">{esc(b['title'])}</span>
-<span class="emeta">{esc(b['author'] + ' · ' if b['author'] else '')}{ar(b['pages'])} ص</span>
-<img class="eplate{thumb_cls(b)}" src="{book_url(base, b['slug'])}thumb.jpg" alt="" loading="lazy">
+<span class="thumb"><img class="eplate{thumb_cls(b)}" src="{book_url(base, b['slug'])}thumb.jpg" alt="" loading="lazy">
+<span class="tlabel"><span class="etitle">{esc(b['title'])}</span>
+<span class="emeta">{esc(b['author'] + ' · ' if b['author'] else '')}{ar(b['pages'])} ص</span></span></span>
 </a>""")
     return h + f"""
 <body class="home">
@@ -1342,8 +1342,8 @@ def main(argv=None):
     p.add_argument("--site", default="site")
     p.add_argument("--out", default="_site")
     p.add_argument("--base-url", default="/")
-    p.add_argument("--covers", choices=["page", "photo", "mixed"], default="page",
-                   help="book images: own page 1 (default), curated photos, or photos on the spread + page-1 thumbnails")
+    p.add_argument("--covers", choices=["page", "photo", "mixed"], default="photo",
+                   help="book images: curated photos (default), the book's own page 1, or photos on the spread + page-1 thumbnails")
     p.set_defaults(fn=cmd_build)
 
     a = ap.parse_args(argv)
