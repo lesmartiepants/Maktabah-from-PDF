@@ -1,5 +1,6 @@
 // Visual QA for the built site (BUILD_BRIEF.md section 6.8).
 //   NODE_PATH=$(npm root -g) node scripts/qa.mjs [--site _site] [--out design/qa]
+// Build the site for QA with --base-url / (it is served from the root of a local server).
 // Serves the site, screenshots (JPEG) home / book / about on desktop + phone in chalk + night, runs the mechanical
 // checks (console errors, fonts, overflow, tap targets, palette, radius, size budget) and writes
 // <out>/report.json plus <out>/compare-home*.jpg. It exits 1 on any failure.

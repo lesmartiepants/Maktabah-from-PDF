@@ -1,0 +1,62 @@
+name: Deploy site
+
+# Builds _site/ from library/ and publishes it to GitHub Pages.
+# Needs: repo Settings -> Pages -> Source = "GitHub Actions".
+on:
+  push:
+    branches: [main]
+    paths:
+      - "library/**"
+      - "site/**"
+      - "scripts/maktaba.py"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+  workflow_call:        # convert.yml calls this: pushes made with GITHUB_TOKEN do not trigger workflows
+
+# Let a running deploy finish; a newer request queues behind it (GitHub's recommendation for Pages).
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # the default branch, not github.sha: when called from convert.yml we must see the commit it just pushed
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pillow
+      - name: Build the site
+        env:
+          REPO_NAME: ${{ github.event.repository.name }}
+          # Optional: set a repository variable PAGES_BASE_URL (for example "/") when using a custom domain.
+          PAGES_BASE_URL: ${{ vars.PAGES_BASE_URL }}
+        run: |
+          base="/${REPO_NAME}/"
+          case "$REPO_NAME" in *.github.io) base="/" ;; esac   # user/organisation pages live at the root
+          base="${PAGES_BASE_URL:-$base}"
+          python scripts/maktaba.py build --library library --site site --out _site --base-url "$base"
+          echo "Built with base URL \`$base\`" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4

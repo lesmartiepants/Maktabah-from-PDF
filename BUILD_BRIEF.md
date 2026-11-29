@@ -254,10 +254,14 @@ def load_model():
     return proc, model
 
 def render(pdf, i):                       # i is 0-based
+    # Do NOT render straight at the target size. pdfium's direct downscale of a large scan aliases away
+    # the dots of letters like ت: on the sample book every "النكتة" came out as "النكة". Render at
+    # >= 300 dpi first, then Lanczos-downsample (this is the path that was benchmarked).
     page = pdf[i]
     w, h = page.get_size()                # points
     scale = math.sqrt(TARGET_PX / (w * h))
-    return page.render(scale=scale, grayscale=True).to_pil().convert("RGB")
+    big = page.render(scale=max(scale * 2, 300 / 72), grayscale=True).to_pil().convert("RGB")
+    return big.resize((round(w * scale), round(h * scale)), Image.LANCZOS)
 
 def is_blank(im):
     g = ImageOps.grayscale(im)
@@ -746,3 +750,48 @@ Cover:
 - Arabic text in `writing-mode`, letter-spacing or `text-transform` breaks letter joining. Never letter-space Arabic. Only Latin labels may be letter-spaced.
 - Do not commit PDFs, model weights or `_site/`.
 - Free GitHub runners have 4 vCPUs and 16 GB RAM, and a job may run at most 6 h. Shards of 20 pages take ~10 min each.
+
+---
+
+## 11. As built: where the implementation departs from this brief, and why
+
+Everything above was implemented. These are the deliberate differences, each found by running the real thing. Keep them unless you have a measured reason.
+
+**OCR**
+
+- `render()` renders at ≥ 300 dpi and Lanczos-downsamples to 2.4 MP (§4.3). The brief's original direct render turned «النكتة» into «النكة» (4 of 4 occurrences on page 5). Measured on the same page and model: direct = 0 correct, hi-res + Lanczos = 4 correct.
+- OCR cleanup also strips the model's image placeholders (`<img>image here</img>`, emitted for logos). `build` strips them again, so already-committed pages are cleaned too.
+- Known remaining OCR slip on the sample: page 5's sub-heading reads «وأصميتها» instead of «وأهميتها» (decorative heading font). Fix it by editing `library/aaskzad-0196844/pages/0005.md`, which is the documented correction workflow.
+
+**Metadata (`fetch`)**
+
+- A PDF `Title` that equals the file name is treated as machine-generated and ignored (Word, scanners and Pillow all write the file stem into it). Without this, `كتاب_تجربة -- مؤلف تجريبي.pdf` never reached the file-name rule that splits title and author.
+- Rule 5 (title from OCR) skips `#` subtitle lines when looking for the author.
+- `fetch` also accepts `--inbox DIR` (every PDF and every `.txt` link line) and several `--source` flags. A failed source never fails the run unless all sources fail.
+- Extra subcommand `inbox-cleanup`: removes processed inbox files and `.txt` lines (failed lines stay for retry) and points uploaded PDFs at the `sources` release.
+- `meta.json` may carry an optional `"tags": ["…"]` list, shown as lilac chips on the featured book. (The reference design has one; the build never invents tags.)
+
+**Site**
+
+- Home: the masthead sits inside the spread's right page, as in the reference image, not above the spread.
+- Small (12 px) labels use `--ink-deep`, not `--ink`: `--ink` on chalk is 3.7 : 1 (fails AA), `--ink-deep` is 4.7 : 1.
+- `--naskh` falls back to Inter Tight before `serif`, so Latin runs inside Arabic text (publisher addresses) don't render in a heavy default serif.
+- Pull-quote: taken only from real prose (≥ 150 chars, ≥ 85% Arabic letters, < 1% digits, no `<>`); without this the first picks were a publisher address and a table of contents. It alternates bold/regular by clause, or by word groups when there are fewer than 4 «،» clauses, matching the reference. With no prose it shows the title.
+- Runs of page markers over blank pages merge into one label («ص ٤–٥»); every `#pN` anchor still exists.
+- `.pg:target { outline: none }`: jumping to `#pN` focuses the marker, and Chromium drew a large ring around it.
+- Page-1 plates and thumbnails are anchored near the top (`object-position`) so the title isn't cropped out.
+- The annotation dot is an inline SVG circle, so the "no border-radius anywhere" rule holds literally.
+- A book with only blank/very short pages shows its title as the "quote".
+
+**Workflows**
+
+- `pages.yml` uses `cancel-in-progress: false` (GitHub's recommendation: cancelling a running Pages deploy can leave it half-done; a newer request queues instead) and skips building under a different base URL: `*.github.io` repositories use `/`, and a repository variable `PAGES_BASE_URL` overrides it.
+- The OCR job installs torch/torchvision from the CPU index first. In a clean environment `pip install -r requirements-ocr.txt` already resolves to `+cpu` wheels, but this guards against that changing.
+- Validated with `actionlint` + `shellcheck` (clean), and the whole job sequence was dry-run locally: inbox → fetch → plan → real OCR per shard → merge → finalize → inbox-cleanup → commit message → summary.
+
+**QA**
+
+- `qa.mjs` writes JPEG (quality 80) instead of PNG, so committing each run stays small (3.4 MB per run instead of 9.6 MB). Build the site with `--base-url /` for QA.
+- The Playwright browser must bypass the sandbox HTTPS proxy for `127.0.0.1` but keep it for Google Fonts; `qa.mjs` does this.
+
+**Design decision left open:** a book with no curated `"plate"` shows its own page 1 in green duotone (§6.5). It's faithful to the brief but plainer than the photographic plates (see `design/qa/` and `home-1440-four-books.jpg`). If every book should look like the reference, choose a curated plate automatically (for example by hashing the slug) in `finalize`.

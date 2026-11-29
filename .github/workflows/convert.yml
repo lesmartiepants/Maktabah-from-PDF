@@ -1,0 +1,201 @@
+name: Convert book
+
+# Turns scanned Arabic PDFs into library/<slug>/ (OCR) and redeploys the site.
+#   * Run workflow  -> paste a link to a PDF from any site
+#   * or drop a PDF / a .txt file of links (one per line, optionally "URL | title | author") into inbox/
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Link to a PDF (any site; Google Drive, Dropbox and OneDrive share links are converted)"
+        required: true
+        type: string
+      title:
+        description: "Title (optional; guessed when empty)"
+        required: false
+        type: string
+      author:
+        description: "Author (optional)"
+        required: false
+        type: string
+  push:
+    branches: [main]
+    paths:
+      - "inbox/**"
+
+concurrency:
+  group: convert
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  # ---------------------------------------------------------------- 1. download + plan
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      has_work: ${{ steps.plan.outputs.has_work }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pillow pypdfium2
+      - name: Fetch sources
+        env:
+          EVENT: ${{ github.event_name }}
+          IN_URL: ${{ inputs.url }}
+          IN_TITLE: ${{ inputs.title }}
+          IN_AUTHOR: ${{ inputs.author }}
+        run: |
+          mkdir -p work
+          echo "### Sources" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            python scripts/maktaba.py fetch --work work --library library \
+              --source "$IN_URL" --title "$IN_TITLE" --author "$IN_AUTHOR"
+          else
+            python scripts/maktaba.py fetch --work work --library library --inbox inbox
+          fi
+      - id: plan
+        name: Plan the OCR shards
+        run: |
+          matrix=$(python scripts/maktaba.py plan --work work)
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          if [ "$matrix" = "[]" ]; then
+            echo "has_work=false" >> "$GITHUB_OUTPUT"
+            echo "Nothing new to convert." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "has_work=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: work
+          path: work
+          retention-days: 3
+          if-no-files-found: ignore
+
+  # ---------------------------------------------------------------- 2. OCR, in parallel shards
+  ocr:
+    needs: prepare
+    if: needs.prepare.outputs.has_work == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-ocr.txt
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: nuqta-0.8b-v1
+      - name: Install OCR dependencies (CPU-only PyTorch)
+        run: |
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements-ocr.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: work
+          path: work
+      - name: OCR pages ${{ matrix.first }}-${{ matrix.last }} of ${{ matrix.slug }}
+        run: >
+          python scripts/maktaba.py ocr
+          --pdf work/${{ matrix.slug }}/source.pdf
+          --out pages/${{ matrix.slug }}
+          --first ${{ matrix.first }} --last ${{ matrix.last }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pages-${{ matrix.slug }}-${{ matrix.first }}
+          path: pages/${{ matrix.slug }}
+          retention-days: 3
+
+  # ---------------------------------------------------------------- 3. assemble + commit
+  assemble:
+    needs: [prepare, ocr]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pillow pypdfium2
+      - uses: actions/download-artifact@v4
+        with:
+          name: work
+          path: work
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pages-*
+          path: pages-in
+          merge-multiple: false
+      - name: Merge the shards and write library/<slug>/
+        run: |
+          for d in pages-in/pages-*; do
+            n=$(basename "$d"); n=${n#pages-}; slug=${n%-*}      # pages-<slug>-<first page>
+            mkdir -p "pages-merged/$slug"
+            cp "$d"/*.md "pages-merged/$slug/"
+          done
+          for w in work/*/; do
+            slug=$(basename "$w")
+            python scripts/maktaba.py finalize --work "work/$slug" --pages-dir "pages-merged/$slug" --library library
+          done
+      - name: Tidy inbox/ and keep uploaded PDFs in the "sources" release
+        run: |
+          python scripts/maktaba.py inbox-cleanup --work work --library library --repo "$GITHUB_REPOSITORY"
+          if [ -s work/upload-list.txt ]; then
+            gh release view sources >/dev/null 2>&1 || gh release create sources --title "Source PDFs" --notes "Original scans of uploaded books"
+            while read -r slug; do
+              cp "work/$slug/source.pdf" "/tmp/$slug.pdf"
+              gh release upload sources "/tmp/$slug.pdf" --clobber
+            done < work/upload-list.txt
+          fi
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A library inbox
+          if git diff --cached --quiet; then echo "Nothing to commit."; exit 0; fi
+          msg="Add book:"
+          for w in work/*/; do
+            slug=$(basename "$w")
+            msg="$msg $(jq -r .title "library/$slug/meta.json");"
+          done
+          git commit -m "${msg%;}"
+          branch=$(git rev-parse --abbrev-ref HEAD)
+          for i in 1 2 3; do
+            if git pull --rebase origin "$branch" && git push origin "HEAD:$branch"; then exit 0; fi
+            sleep $((i * 5))
+          done
+          echo "push failed three times" >&2
+          exit 1
+      - name: Summary
+        run: |
+          echo "### Converted" >> "$GITHUB_STEP_SUMMARY"
+          for w in work/*/; do
+            slug=$(basename "$w")
+            jq -r '"- **" + .title + "** (" + (.pages|tostring) + " pages) → `library/" + .slug + "/`" + (if .needs_review then " ⚠️ title was guessed: check `meta.json`" else "" end)' "library/$slug/meta.json" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+  # ---------------------------------------------------------------- 4. publish
+  # A push made with GITHUB_TOKEN does not start other workflows, so call the deploy workflow directly.
+  deploy:
+    needs: assemble
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
