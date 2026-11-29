@@ -1,0 +1,44 @@
+[
+  {
+    "slug": "01-living-archive",
+    "title": "01 · The Living Archive · الأرشيف الحي",
+    "w": 1600,
+    "h": 1200
+  },
+  {
+    "slug": "02-arab-modernist",
+    "title": "02 · The Arab Modernist · الحداثي العربي",
+    "w": 1600,
+    "h": 1200
+  },
+  {
+    "slug": "03-cairo-paperback",
+    "title": "03 · Cairo Paperback · كتاب الجيب",
+    "w": 1600,
+    "h": 1200
+  },
+  {
+    "slug": "04-quiet-margin",
+    "title": "04 · Quiet Margin · الهامش",
+    "w": 1600,
+    "h": 1200
+  },
+  {
+    "slug": "05-cultural-index",
+    "title": "05 · The Cultural Index · الفهرس الثقافي",
+    "w": 1600,
+    "h": 1460
+  },
+  {
+    "slug": "06-language-as-architecture",
+    "title": "06 · Language as Architecture · اللغة عمارة",
+    "w": 1600,
+    "h": 1460
+  },
+  {
+    "slug": "07-between-the-lines",
+    "title": "07 · Between the Lines · بين السطور",
+    "w": 1600,
+    "h": 1460
+  }
+]

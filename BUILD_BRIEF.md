@@ -51,6 +51,7 @@ Already in the repo from the first commit:
 - `inbox/.gitkeep`
 - `library/.gitkeep`
 - `site/plates/*.jpg` and `site/plates/CREDITS.md`
+- `design/` (the README gallery, `png/` screenshots, standalone `boards/`, `assets/` and `canvas-source/`)
 
 Create everything else.
 
@@ -58,6 +59,9 @@ Create everything else.
 .github/workflows/convert.yml     # OCR pipeline (§5.1)
 .github/workflows/pages.yml       # build + deploy site (§5.2)
 scripts/maktaba.py                # single CLI: fetch / plan / ocr / finalize / build (§4)
+scripts/qa.mjs                    # visual QA screenshots + checks (§6.8)
+design/                           # ALREADY COMMITTED: design options + the selected reference (§6.0)
+design/qa/                        # QA screenshots + CHECKLIST.md written by qa.mjs (§6.8)
 site/style.css                    # all styles (§6)
 site/reader.js                    # all client JS (§6.6), < 4 KB
 site/plates/                      # archival cover plates, committed (§6.5)
@@ -384,7 +388,57 @@ The look is a **modern cultural institution documenting living knowledge**: a mu
 - A delicate Naskh paired with a quiet grotesk.
 - Generous white space.
 
-Visual reference, the "05 · The Cultural Index" artboard: `https://claude.ai/artifact/ATiFZ3xmiu4h4rg46vbQ9f#artboard-Index`. It may be private; if you cannot open it, this section is sufficient.
+### 6.0 Design fidelity: read before writing any CSS
+
+**The selected direction is 05 · The Cultural Index. Its reference is in the repo:**
+
+- `design/png/05-cultural-index.jpg` (and `@2x.jpg`): what the site MUST look like. **Open and look at it before you start §6, and again before every design commit.**
+- `design/boards/05-cultural-index.html`: the same board as inspectable HTML. When a size, colour, weight or spacing is unclear, open this file with Playwright and read the value with `getComputedStyle`. Do not guess.
+- `design/README.md`: all seven explored directions. Directions 01–04, 06 and 07 were **rejected**. Never take colours, fonts, motifs or layouts from them.
+
+The board is a composition sheet, not a page: it shows the home spread, the numbered index, a reader excerpt, and swatches. Build real pages from its components per §6.2–§6.3. Do **not** put the swatches, the "05 · …" label strip or the type specimen on the site.
+
+**Non-negotiables.** Each is a pass/fail item in the QA checklist (§6.8).
+
+1. **Colour.** Only the tokens in §6.1. No new colours, tints or opacity tricks to make new colours, except `rgba(42,58,51,α)` for the spread gutter shadow and drop shadow.
+2. **Type.** Only Noto Naskh Arabic and Inter Tight, with only the weights loaded in §6.1. Arabic reading text, titles and the pull-quote are always Naskh. Labels, nav, numerals, captions and buttons are Inter Tight.
+3. **Hairlines over boxes.** Structure comes from 1px rules, thin vertical rules and white space, never from cards with borders, rounded corners or shadows. `border-radius: 0` everywhere. The only shadow is the featured spread's. The only gradient is the spread's gutter.
+4. **Annotation lines** (1px line + 7px dot + label chip) are the signature element. They appear on the featured plate (2 callouts) and on the book page's plate (1 callout). Never remove them, including on mobile.
+5. **Numbered entries.** Every book in the index has its big Arabic-Indic numeral above a hairline. The featured book shows "المدخل ٠٠N".
+6. **Imagery.** Use only toned plates (green duotone; cyanotype allowed for `manuscript.jpg`). Never show a raw colour photo, a raw page scan, a stock image, an icon set or an emoji. A book with no plate uses its green-toned page-1 plate (§6.5); a lilac tile with the title in Naskh 700 is allowed only as the fallback when even that fails.
+7. **White space is part of the design.** Keep the large empty area under the pull-quote on the spread's right page. Never fill it with extra content.
+8. **Arabic is never letter-spaced, transformed or set vertically.** Letter-spacing is allowed only on Latin text.
+9. **No frameworks or UI kits**: no Tailwind, Bootstrap, icon fonts or component libraries. Hand-written CSS, one file.
+10. **Real content only.** No lorem ipsum, invented numbers, or fake books. Empty states say so plainly (e.g. "لا توجد كتب بعد").
+
+**Type scale** (desktop ≥ 900px → mobile < 900px). These values are measured from the board; use them exactly.
+
+| Element | Font | Weight | Size desktop → mobile | Line-height | Colour |
+|---|---|---|---|---|---|
+| Masthead "مكتبة" | Naskh | 700 | 22 → 20px | 1.4 | forest |
+| Masthead subtitle, nav | Inter Tight | 400 / 500 | 13px | 1.5 | muted / forest |
+| Section label ("المدخل ٠٠١ — …", "دراسة بصرية") | Inter Tight | 600 | 12px, `letter-spacing: .08em` only if Latin | 1.4 | ink |
+| Pull-quote | Naskh | 700 / 400 alternating | 46 → 30px | 1.32 | ink-deep |
+| Attribution, metadata lines | Inter Tight | 400 | 13px | 1.5 | muted |
+| Page-range numerals "001–080" | Inter Tight | 300 | 72 → 48px, `letter-spacing: -.02em` | 0.95 | forest |
+| Index numerals "١ ٢ ٣" | Inter Tight | 600 | 76 → 56px | 0.9 | forest |
+| Index entry title | Naskh | 700 | 19px | 1.4 | forest |
+| Book title (book page h1) | Naskh | 700 | 40 → 28px | 1.35 | forest |
+| Book heading h2 / h3 | Naskh | 700 | 30 / 23 → 24 / 20px | 1.4 | forest |
+| Reading text | Naskh | 400 | `var(--read-size)` 1.25rem (user adjustable) | 2 | text |
+| Captions, annotation chips, margin page markers | Inter Tight | 500 | 12px | 1.6 | muted / forest |
+| Button | Inter Tight | 500 | 15px, padding 13px 26px | 1 | chalk on forest |
+| Tag chip | Inter Tight | 600 | 12px, padding 4px 10px | 1.4 | forest on lilac |
+
+**Spacing.** Use only 4, 8, 12, 16, 18, 22, 24, 28, 32, 40, 48, 56 and 80px. Page side padding is 56px desktop, 20px mobile. The content max-width is 1488px. The reading column is 38rem.
+
+**Mobile behaviour (< 900px)**, defined here because the board is desktop-only:
+
+- The spread stacks, right page (quote) first, then the plate page. Drop the gutter shadow; keep the drop shadow.
+- The plate keeps both annotation callouts (chips may wrap).
+- The index grid has 2 columns, and 1 column under 560px.
+- Reader margin markers become inline chips (§6.3).
+- Nothing scrolls horizontally.
 
 ### 6.1 Tokens (put on `:root` in `style.css`)
 
@@ -558,6 +612,46 @@ def tone(im, stops):
 
 Budget: HTML + CSS + JS for a book page, excluding fonts and images, MUST be under 60 KB plus the book text itself.
 
+### 6.8 Visual QA loop (mandatory after every change to templates, CSS or JS)
+
+Design quality is judged by eye against the reference, not by "the code looks right". Write `scripts/qa.mjs` (Node + the pre-installed Playwright; no new npm packages) and run it after every design change.
+
+**What `qa.mjs` does:**
+
+1. Serve `_site/` (e.g. `python -m http.server 8765 -d _site` started by the script).
+2. Load the pages with `waitUntil: 'networkidle'` and wait for `document.fonts.ready`, then take full-page screenshots:
+   - **pages:** the home page and the sample book page;
+   - **viewports:** 1440×900 and 390×844 (use Playwright's `devices['iPhone 13']` for the phone);
+   - **themes:** chalk (default) and night;
+   - **book page, in addition:** a 1440-wide viewport screenshot scrolled to `#p5`.
+3. Save the screenshots to `design/qa/<page>-<width>-<theme>.png`.
+4. Build `design/qa/compare-home.jpg` with Pillow: the reference `design/png/05-cultural-index.jpg` on the left and the top 1460px of `home-1440-chalk.png` on the right, at the same scale.
+5. Fail loudly (exit 1) if:
+   - any page has console errors;
+   - `document.fonts` does not report Noto Naskh Arabic and Inter Tight as `loaded`;
+   - at 390px, `document.documentElement.scrollWidth > 390`;
+   - any colour used in the computed styles of visible elements is outside the token set. Walk all elements and collect `color`, `background-color` and `border-*-color`, ignoring `transparent` and the allowed `rgba(42,58,51,α)`.
+
+**Then look at the images yourself.** Open `design/qa/compare-home.jpg` and each phone screenshot, and answer every item below with PASS or FAIL in `design/qa/CHECKLIST.md`, one line each with a short note. Commit the screenshots and the checklist with the change. **Any FAIL MUST be fixed before moving on.** Do not mark PASS without having looked at the image.
+
+1. The home spread reads as an open book: two pages, gutter shadow, soft drop shadow, chalk surface on paper background.
+2. The pull-quote is large green Naskh with alternating bold/regular clauses, beside a thin green vertical rule.
+3. There is generous empty space under the quote, as in the reference.
+4. The thin "001–NNN" numerals with a vertical rule sit top-left of the plate page.
+5. The plate is a green duotone with 2 annotation callouts (line + dot + chip), plus a caption under it.
+6. The index band is sage, with big numerals over hairlines; the titles are Naskh 700 and the thumbnails are toned plates.
+7. The masthead is small and quiet, not a big hero banner.
+8. Only token colours are present; no stray blue links, grey boxes or default focus rings without styling. Focus rings: `outline: 2px solid var(--ink); outline-offset: 2px`.
+9. No rounded corners or card shadows anywhere except the spread.
+10. The book page has the margin column with page markers on desktop and inline chips on phone.
+11. Reading text is Naskh, justified, line-height 2, about 38rem wide, comfortable to read.
+12. The contents list has numbers, dotted leaders and page numbers.
+13. Night theme: same layout, token night colours, plates still visible, text contrast OK.
+14. Phone: the spread stacks quote-first, the callouts survive, nothing is cut off, there is no horizontal scroll, and every tap target is ≥ 44px.
+15. Side by side with the reference, a stranger would say they are the same design.
+
+If you are unsure whether something matches, measure the reference: open `design/boards/05-cultural-index.html` in Playwright and compare `getComputedStyle` values against your page's.
+
 ---
 
 ## 7. Implementation order (do these in sequence and commit after each)
@@ -574,7 +668,7 @@ Budget: HTML + CSS + JS for a book page, excluding fonts and images, MUST be und
    - Confirm page 6 contains `ﷺ`.
    - Confirm page 4 (blank) is empty.
 4. `finalize` + plates (§6.5).
-5. `build`, with CSS and JS. Build the site from the 6-page partial book, then check it (§9.3) before going further.
+5. `build`, with CSS and JS. First open `design/png/05-cultural-index.jpg` and read §6.0. Build the site from the 6-page partial book, then run the visual QA loop (§6.8) and the checks in §9.3. Iterate until every checklist item passes, and commit the QA screenshots and checklist. Only then go further.
 6. Both workflows.
 7. Push to GitHub. In repo Settings → Pages → Source, select **GitHub Actions**. Actions → "Convert book" → Run workflow with the sample URL. Expect ~15–20 minutes: 4 shards × 20 pages × ~30 s, plus ~4 min of setup.
 8. Confirm the live site (§9.4). Write the README (§8).
@@ -630,6 +724,7 @@ Cover:
 - `#p5` exists and is reachable from the contents.
 - Font size and theme buttons work and persist after reload.
 - Size check: `book page HTML − book text + style.css + reader.js` < 60 KB.
+- `node scripts/qa.mjs` exits 0, and `design/qa/CHECKLIST.md` shows 15/15 PASS for the final build. The build here is the full 80-page book, after the Actions run.
 
 ### 9.4 Live
 

@@ -1,0 +1,22 @@
+{
+  "v": 3,
+  "createdOnFiles": {"v": 1, "at": "2026-11-29T07:40:00Z"},
+  "title": "Maktaba design directions",
+  "launch": {"view": "canvas"},
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {"x": 0, "y": 0, "w": 1600, "h": 1200, "title": "01 · The Living Archive · الأرشيف الحي"},
+    "Modernist.dc.html": {"x": 1680, "y": 0, "w": 1600, "h": 1200, "title": "02 · The Arab Modernist · الحداثي العربي"},
+    "Paperback.dc.html": {"x": 0, "y": 1320, "w": 1600, "h": 1200, "title": "03 · Cairo Paperback · كتاب الجيب"},
+    "Margin.dc.html": {"x": 1680, "y": 1320, "w": 1600, "h": 1200, "title": "04 · Quiet Margin · الهامش"},
+    "Index.dc.html": {"x": 0, "y": 2900, "w": 1600, "h": 1460, "title": "05 · The Cultural Index · الفهرس الثقافي"},
+    "Architecture.dc.html": {"x": 1680, "y": 2900, "w": 1600, "h": 1460, "title": "06 · Language as Architecture · اللغة عمارة"},
+    "BetweenLines.dc.html": {"x": 3360, "y": 2900, "w": 1600, "h": 1460, "title": "07 · Between the Lines · بين السطور"}
+  },
+  "order": ["Main.dc.html", "Modernist.dc.html", "Paperback.dc.html", "Margin.dc.html", "Index.dc.html", "Architecture.dc.html", "BetweenLines.dc.html"],
+  "notes": {
+    "heading": {"x": 0, "y": -300, "text": "Maktaba · مكتبة — four design directions", "kind": "title1", "maxW": 3280},
+    "round2": {"x": 0, "y": 2620, "text": "Round 2 — tuned to the reference imagery", "kind": "title1", "maxW": 4960}
+  },
+  "designSystems": []
+}
