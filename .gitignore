@@ -1,0 +1,9 @@
+_site/
+work/
+pages/
+pages-in/
+__pycache__/
+*.pyc
+*.pdf
+.venv/
+.DS_Store
