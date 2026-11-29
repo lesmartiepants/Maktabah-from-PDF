@@ -795,3 +795,11 @@ Everything above was implemented. These are the deliberate differences, each fou
 - The Playwright browser must bypass the sandbox HTTPS proxy for `127.0.0.1` but keep it for Google Fonts; `qa.mjs` does this.
 
 **Design decision left open:** a book with no curated `"plate"` shows its own page 1 in green duotone (§6.5). It's faithful to the brief but plainer than the photographic plates (see `design/qa/` and `home-1440-four-books.jpg`). If every book should look like the reference, choose a curated plate automatically (for example by hashing the slug) in `finalize`.
+
+**Found by the first real GitHub run** (the local dry-run could not have found these):
+
+- `.gitignore` entries for scratch folders MUST be anchored (`/pages/`, `/work/`, `/_site/`). An unanchored `pages/` also matches `library/<book>/pages/`, and the workflow's `git add` then commits a book with no text and no error.
+- The live address uses the repository name exactly as written, and the path is case-sensitive: `https://<user>.github.io/<Repo-Name>/`. Take it from the deploy job's `page_url` output, never type it from memory.
+- Repository Settings → Pages → Source must be **GitHub Actions** (not "Deploy from a branch"), otherwise `deploy-pages` fails with `Creating Pages deployment failed: Not Found`.
+- OCR speed varies a lot between GitHub's shared runners: the same 20 pages took 25, 38 and 79 minutes on three runners, and a book finishes when its slowest shard does. A shard's output is uploaded only when it finishes. If waiting matters, lower `--pages-per-shard` (the plan step) so a slow runner delays fewer pages. A failed shard can be re-run alone ("Re-run failed jobs"); finished shards' artifacts are reused.
+- Private repositories get smaller runners and a 2,000-minute monthly allowance; a public repository has neither limit.
