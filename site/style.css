@@ -72,6 +72,8 @@ bdi{ unicode-bidi:isolate; }
 .plate{ position:relative; flex:1; min-height:300px; background:var(--sage); }
 .plate img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 40%; }
 .plate.page img{ object-position:center 12%; }
+.plate.page .co-1{ top:46%; }
+.b-plate .plate.page .co-1{ top:58%; }   /* page-1 plates: keep the callout out of the printed title */
 .co{ position:absolute; display:flex; pointer-events:none; color:var(--text); }
 .co-1{ top:22%; left:0; direction:ltr; align-items:center; }
 .co-2{ right:30%; bottom:-11px; flex-direction:column; align-items:center; }
