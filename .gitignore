@@ -1,8 +1,8 @@
-_site/
-work/
-pages/
-pages-in/
-pages-merged/
+/_site/
+/work/
+/pages/
+/pages-in/
+/pages-merged/
 __pycache__/
 *.pyc
 *.pdf
